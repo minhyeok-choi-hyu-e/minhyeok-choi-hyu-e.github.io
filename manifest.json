@@ -1,0 +1,18 @@
+{
+ "models": [
+  {
+   "file": "tmax_gpr.json",
+   "role": "Tmax",
+   "default": true
+  },
+  {
+   "file": "ti_gpr.json",
+   "role": "Ti",
+   "default": true
+  },
+  {
+   "file": "ti_mlp.json",
+   "role": "Ti"
+  }
+ ]
+}

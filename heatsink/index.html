@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>방열판 설계 검토기</title>
+<title>Heat Sink Design Checker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -75,61 +75,61 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:
 @media(max-width:900px){.stage,.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){#sec-w{min-height:230px}#bot-w{min-height:200px}.ctl{grid-template-columns:minmax(0,1fr) 6em 3.6em}.ctl input[type=range]{grid-column:1/-1;order:5}.bar{grid-template-columns:minmax(0,1fr) 4.6em 4.6em}.bar .track{grid-column:1/-1;order:5}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+.lang{font:600 14px/1 inherit;color:var(--ink,#1B2430);text-decoration:none;border:1px solid currentColor;border-radius:999px;padding:6px 12px;margin-left:auto;opacity:.8}.lang:hover{opacity:1}</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <section class="band top">
-  <div class="head"><h1>방열판 설계 검토기</h1><p id="status">모델 불러오는 중…</p></div>
+  <div class="head"><h1>Heat Sink Design Checker</h1><a class="lang" href="ko.html" hreflang="ko">한국어</a><p id="status">Loading models…</p></div>
   <div class="stage">
     <div class="card">
-      <div class="fig" id="sec-w"><svg id="sec" role="img" aria-label="방열판 단면도: 베이스, 핀, 핀 끝 곡선 제어점, 허용 높이"></svg></div>
-      <p class="cap">단면(공기 흐름 방향에서 봄). 파란 원 = 핀 길이 B-spline 제어점 L1–L5, 빨간 네모 = 허용 높이 H(x). 둘 다 위아래로 끌어 바꿉니다. 빗금 = 들어갈 수 없는 공간.</p>
-      <div class="fig" id="bot-w"><svg id="bot" role="img" aria-label="바닥면: 발열원 위치와 접합 온도"></svg></div>
-      <p class="cap">바닥면(기판 쪽). 발열원 사각형을 끌어 옮깁니다. 색은 허용 온도 대비(파랑 여유 → 빨강 한계).</p>
+      <div class="fig" id="sec-w"><svg id="sec" role="img" aria-label="Heat sink cross-section: base, fins, fin-tip curve control points, allowable height"></svg></div>
+      <p class="cap">Cross-section (viewed along the airflow). Blue circles = B-spline control points L1–L5 for fin length, red squares = allowable height H(x). Drag either up or down. Hatched = space the heat sink cannot occupy.</p>
+      <div class="fig" id="bot-w"><svg id="bot" role="img" aria-label="Bottom face: heat source positions and junction temperatures"></svg></div>
+      <p class="cap">Bottom face (board side). Drag a heat-source rectangle to move it. Colour shows how close it is to its limit (blue = margin → red = limit).</p>
     </div>
-    <aside class="card"><div id="result" aria-live="polite"></div><div class="mpick"><h3>사용 모델</h3><div id="mpick"></div></div></aside>
+    <aside class="card"><div id="result" aria-live="polite"></div><div class="mpick"><h3>Models in use</h3><div id="mpick"></div></div></aside>
   </div>
 </section>
-<nav class="tabs" aria-label="설정"><a href="#cond">조건</a><a href="#shape">형상</a><a href="#opt">최적화</a><a href="#compare">비교</a><a href="#margin">안전 여유</a><a href="#model">모델</a><a href="#export">내보내기</a></nav>
+<nav class="tabs" aria-label="Settings"><a href="#cond">Conditions</a><a href="#shape">Shape</a><a href="#opt">Optimization</a><a href="#compare">Compare</a><a href="#margin">Safety margin</a><a href="#model">Models</a><a href="#export">Export</a></nav>
 <main class="band">
   <section class="panel" id="t-cond"><div class="grid2">
-    <div><h2>판과 환경</h2><div id="c-plate"></div><h3>재료</h3><div id="c-mat"></div></div>
-    <div><h2>표면 마감</h2><div id="c-fin"></div><p class="note">방사율은 재료와 따로 고릅니다. 같은 알루미늄도 맨 표면(약 0.05)과 아노다이징(약 0.85)에서 복사 방열이 크게 다릅니다.</p></div>
-  </div><div><h2>발열원</h2><div id="c-src" class="scroll"></div><p class="note">허용 T<sub>j</sub>는 부품 접합 온도 한계(감액 적용 값). 판정은 T<sub>j</sub> = 방열판 접촉면 온도(여유 포함) + Q·θ<sub>JC</sub> ≤ 허용 T<sub>j</sub>. θ<sub>JC</sub>는 부품 자료표 값이며 TIM 저항을 넣으려면 여기에 더합니다.</p>
-      <button class="btn" id="reset">예시 설계로 되돌리기</button></div>
+    <div><h2>Plate and environment</h2><div id="c-plate"></div><h3>Material</h3><div id="c-mat"></div></div>
+    <div><h2>Surface finish</h2><div id="c-fin"></div><p class="note">Emissivity is chosen separately from the material. The same aluminium radiates very differently bare (about 0.05) and anodized (about 0.85).</p></div>
+  </div><div><h2>Heat sources</h2><div id="c-src" class="scroll"></div><p class="note">Allowable T<sub>j</sub> is the part's junction temperature limit (derated). Check: T<sub>j</sub>  = heat sink contact temperature (with margin) + Q·θ<sub>JC</sub>  ≤ allowable T<sub>j</sub>. θ<sub>JC</sub> is the datasheet value; add TIM resistance to it if needed.</p>
+      <button class="btn" id="reset">Reset to example design</button></div>
   </section>
   <section class="panel" id="t-shape" hidden><div class="grid2">
-    <div><h2>핀</h2><div id="s-fin"></div><h3>핀 길이 제어값</h3><div id="s-len"></div><h3>허용 높이 예시</h3><div id="env-btns"></div></div>
-    <div><h2>민감도</h2><p class="note">각 값을 조금 바꿨을 때 가장 여유 없는 부품의 여유 변화(파랑 = 여유 증가)와 부피 변화. 형상은 범위의 약 10 %씩.</p><div id="sens"></div></div>
+    <div><h2>Fins</h2><div id="s-fin"></div><h3>Fin length control values</h3><div id="s-len"></div><h3>Allowable height examples</h3><div id="env-btns"></div></div>
+    <div><h2>Sensitivity</h2><p class="note">Change in the least-margin part's margin (blue = margin increases) and in volume when each value is changed a little. Shape values change by about 10 % of their range.</p><div id="sens"></div></div>
   </div></section>
   <section class="panel" id="t-opt" hidden>
-    <h2>최소 부피 형상 찾기 (NSGA-II)</h2>
-    <p class="note">핀 간격·두께·베이스 두께·핀 길이 5개(8개 변수)를 바꿔, 모든 부품이 여유를 포함해 허용 온도 안이고 허용 높이·압출 한계를 지키는 설계 중 부피(또는 질량)가 가장 작은 것을 찾습니다. 목적은 두 개(부피 최소, 온도 여유 최대)라서 한 번 실행으로 "여유를 더 얻으려면 부피가 얼마나 느는지"의 경계(파레토 전선)도 함께 얻습니다. 제약은 Deb의 제약 지배(조건을 만족하는 설계가 항상 앞섬)로 처리합니다.</p>
+    <h2>Find the minimum-volume shape (NSGA-II)</h2>
+    <p class="note">Changes fin spacing, thickness, base thickness and the five fin lengths (8 variables) to find the smallest volume (or mass) among designs where every part stays within its allowable temperature including the margin and the allowable height and extrusion limit are kept. There are two objectives (minimum volume, maximum temperature margin), so one run also gives the boundary of "how much volume extra margin costs" (the Pareto front). Constraints are handled by Deb's constraint domination (a feasible design always ranks ahead).</p>
     <div class="grid2"><div>
-      <label class="ctl"><span>목적</span><select id="o-obj"><option value="vol">부피 최소</option><option value="mass">질량 최소</option></select><span></span><span></span></label>
-      <label class="ctl"><span>집단 크기</span><input id="o-pop" type="number" min="20" max="200" step="2" value="60"><span></span><span></span></label>
-      <label class="ctl"><span>세대 수</span><input id="o-gen" type="number" min="5" max="300" value="50"><span></span><span></span></label>
-      <label class="ctl"><span>난수 seed</span><input id="o-seed" type="number" min="1" value="1"><span></span><span></span></label>
-      <button class="btn pri" id="o-run">최적화 실행</button> <button class="btn" id="o-stop" disabled>중지</button>
+      <label class="ctl"><span>Objective</span><select id="o-obj"><option value="vol">Minimum volume</option><option value="mass">Minimum mass</option></select><span></span><span></span></label>
+      <label class="ctl"><span>Population size</span><input id="o-pop" type="number" min="20" max="200" step="2" value="60"><span></span><span></span></label>
+      <label class="ctl"><span>Generations</span><input id="o-gen" type="number" min="5" max="300" value="50"><span></span><span></span></label>
+      <label class="ctl"><span>Random seed</span><input id="o-seed" type="number" min="1" value="1"><span></span><span></span></label>
+      <button class="btn pri" id="o-run">Run optimization</button> <button class="btn" id="o-stop" disabled>Stop</button>
       <div class="prog"><i id="o-prog"></i></div><div id="o-out"></div></div>
-      <div><div class="fig" id="pareto-w"><svg id="pareto" role="img" aria-label="부피와 온도 여유의 파레토 전선"></svg></div><p class="cap">파란 점 = 조건 만족, 회색 = 위반, 빨간 원 = 최소 부피, 점선 원 = 현재 설계. 점을 누르면 그 설계를 불러옵니다.</p></div>
+      <div><div class="fig" id="pareto-w"><svg id="pareto" role="img" aria-label="Pareto front of volume and temperature margin"></svg></div><p class="cap">Blue = feasible, grey = violates constraints, red circle = minimum volume, dashed circle = current design. Click a point to load that design.</p></div>
     </div>
   </section>
   <section class="panel" id="t-compare" hidden><div class="grid2">
-    <div><h2>표면 마감 비교</h2><p class="note">현재 형상·재료에서 마감만 바꿨을 때 최소 여유와 질량.</p><div id="cmp-fin"></div>
-      <h2 style="margin-top:22px">재료 비교</h2><p class="note">같은 형상에서 재료만 바꿈(질량은 밀도 반영).</p><div id="cmp-mat"></div></div>
-    <div><h2>저장한 설계</h2><div class="saverow"><input type="text" id="save-name" maxlength="16" placeholder="이름 (예: 시안 A)" aria-label="저장할 이름"><button class="btn" id="save">현재 설계 저장</button></div><div id="saved" class="scroll"></div></div>
+    <div><h2>Surface finish comparison</h2><p class="note">Minimum margin and mass when only the finish changes for the current shape and material.</p><div id="cmp-fin"></div>
+      <h2 style="margin-top:22px">Material comparison</h2><p class="note">Same shape, only the material changes (mass uses each density).</p><div id="cmp-mat"></div></div>
+    <div><h2>Saved designs</h2><div class="saverow"><input type="text" id="save-name" maxlength="16" placeholder="Name (e.g. Option A)" aria-label="Name to save"><button class="btn" id="save">Save current design</button></div><div id="saved" class="scroll"></div></div>
   </div></section>
   <section class="panel" id="t-margin" hidden><div class="grid2">
-    <div><h2>안전 여유 방식</h2><div id="m-method"></div><h3>값</h3><div id="m-vals"></div></div>
-    <div><h2>근거</h2><p class="note">여유값은 모델마다 학습 데이터에서 그 점을 빼고 예측한 잔차로 정했고, 따로 만든 독립 검증(T_max 1,000 설계, T_i 2,500 발열원)으로 확인했습니다. 대리모델 여유는 "대리모델 ↔ FEM" 차이만 덮습니다. FEM 자체(상관식·메시)와 실제 제품의 차이는 '해석 모델 불확실성'과 '추가 여유'로 따로 더하고, 최종 설계는 FEM과 시험으로 확인합니다.</p><div id="m-cal" class="scroll"></div>
-      <p class="note">재료군별 안전계수를 썼을 때 독립 검증 포함률: T_max 100 %(1,000개), T_i 99.96 %(2,500개 중 1개가 0.1 °C 초과). 실패 0개라도 실제 초과 확률이 0이라는 뜻은 아니며, n개에서 0개면 95 % 신뢰로 약 3/n 이하입니다.</p></div>
+    <div><h2>Safety margin method</h2><div id="m-method"></div><h3>Values</h3><div id="m-vals"></div></div>
+    <div><h2>Basis</h2><p class="note">Each model's margin was set from leave-out residuals on its training data and checked on a separate independent test set (T_max 1,000 designs, T_i 2,500 heat sources). The surrogate margin covers only the "surrogate ↔ FEM"  difference. The difference between the FEM itself (correlation, mesh) and a real product is added separately as 'analysis-model uncertainty' and  'extra margin', and the final design is confirmed with FEM and testing.</p><div id="m-cal" class="scroll"></div>
+      <p class="note">Independent-test coverage with material-group safety factors: T_max 100 % (1,000), T_i 99.96 % (1 of 2,500 exceeded by 0.1 °C). Zero failures does not mean zero probability: 0 of n gives about 3/n or less at 95 % confidence.</p></div>
   </div></section>
   <section class="panel" id="t-model" hidden><div class="grid2">
-    <div><h2>사용 중인 모델</h2><div id="models"></div><label class="btn" style="display:inline-block">모델 파일 추가 (.json)<input type="file" id="m-file" accept=".json,application/json" multiple hidden></label> <span class="note" id="m-msg"></span></div>
-    <div><h2>모델 바꾸는 법</h2><p>모델은 <code>models/</code> 폴더의 JSON 파일입니다. 같은 형식으로 만든 파일을 위 버튼으로 추가하거나, 폴더의 파일과 <code>manifest.json</code>을 바꾸면 새 모델이 기본이 됩니다. 계산부(형상·대류·복사·특성)는 그대로 두고 모델만 바꿀 수 있습니다.</p>
-      <details><summary>형식 hs-surrogate/1</summary><pre>{ "format": "hs-surrogate/1", "id": "…", "name": "…",
+    <div><h2>Active models</h2><div id="models"></div><label class="btn" style="display:inline-block">Add model file (.json)<input type="file" id="m-file" accept=".json,application/json" multiple hidden></label> <span class="note" id="m-msg"></span></div>
+    <div><h2>How to change models</h2><p>Models are JSON files in the  <code>models/</code>  folder. Add a file in the same format with the button above, or replace the files and  <code>manifest.json</code> in the folder to make a new model the default. The calculation part (geometry, convection, radiation, features) stays the same; only the model changes.</p>
+      <details><summary>Format hs-surrogate/1</summary><pre>{ "format": "hs-surrogate/1", "id": "…", "name": "…",
   "output": "Tmax" | "Ti",
-  "features": "tmax40" (뜨거운 순 33개 + 물리 특성 7개) | "src33" (발열원별 33개),
+  "features": "tmax40" (33 hottest-first + 7 physics features) | "src33" (33 per heat source),
   "target": "log_local" (ΔT = ΔT_s + e^y) | "log_ratio" (ΔT = ΔT_s·e^y),
   "prep": { "mu_p": [7], "sd_p": [7] }            // tmax40일 때
   "model": { "type": "gpr", "kernel": { "type": "matern52_ard", "c", "ell": [d], "noise" },
@@ -138,12 +138,12 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
              "members": [ { "layers": [ { "W": [[in][out]], "b": [out], "act": "relu"|"identity" } ] } ] },
   "calibration": { "sf_groups": { "k&lt;20", "20-100", "k&gt;=100" }, "k": { "0.99", "0.995", "1.0" }, "sigma_scale" },
   "metrics": { "test_mape", "n_train" }, "ranges": { … } }</pre></details>
-      <p class="note">GPR의 σ는 브라우저에서 가까운 학습점 64개만으로 계산합니다(전체 공분산 파일 10–64 MB를 피함). 조건을 일부 점에만 걸면 분산은 항상 정확한 값 이상이라 보수적이고, k는 같은 방식으로 다시 정했습니다.</p></div>
+      <p class="note">In the browser, GPR σ is computed from the 64 nearest training points only (avoiding a 10–64 MB full covariance file). Conditioning on a subset always gives a variance at or above the exact one, so it is conservative; k was re-fitted the same way.</p></div>
   </div></section>
   <section class="panel" id="t-export" hidden><div class="grid2">
-    <div><h2>설계 JSON</h2><textarea id="x-json" rows="14" readonly></textarea><button class="btn" data-copy="json">복사</button>
-      <h3>JSON 붙여넣어 불러오기</h3><textarea id="x-in" rows="5" placeholder="복사해 둔 설계 JSON"></textarea><button class="btn" id="x-apply">불러오기</button> <span class="note" id="x-msg"></span></div>
-    <div><h2>FEM 재확인용 입력</h2><p class="note">해석기 solver_v4.py의 run()에 그대로 넣는 입력입니다. 최적화로 고른 설계는 이것으로 FEM을 한 번 돌려 확인합니다(약 3 s).</p><pre id="x-py"></pre><button class="btn" data-copy="py">복사</button></div>
+    <div><h2>Design JSON</h2><textarea id="x-json" rows="14" readonly></textarea><button class="btn" data-copy="json">Copy</button>
+      <h3>Load by pasting JSON</h3><textarea id="x-in" rows="5" placeholder="Design JSON you copied"></textarea><button class="btn" id="x-apply">Load</button> <span class="note" id="x-msg"></span></div>
+    <div><h2>Input for FEM re-check</h2><p class="note">This is the input for run() in the solver solver_v4.py. Run the FEM once with it to confirm a design picked by the optimizer (about 3 s).</p><pre id="x-py"></pre><button class="btn" data-copy="py">Copy</button></div>
   </div></section>
 </main>
 <script>/* 히트싱크 대리모델 계산부 (2026-11-25). Python(models4.py, surrogate.py, rad_check.py, heatsink.py)과 같은 식.
@@ -257,10 +257,10 @@ const HS = (() => {
   }
   /** 모델 JSON → {meta, predict(P) → Tmax: {mu, sd} | Ti: [{j, mu, sd}]} */
   function loadModel(js) {
-    if (js.format !== "hs-surrogate/1") throw new Error("형식이 hs-surrogate/1이 아님");
-    if (!["Tmax", "Ti"].includes(js.output) || !["tmax40", "src33"].includes(js.features) || !["log_local", "log_ratio"].includes(js.target)) throw new Error("output/features/target 값이 지원 목록에 없음");
+    if (js.format !== "hs-surrogate/1") throw new Error("format is not hs-surrogate/1");
+    if (!["Tmax", "Ti"].includes(js.output) || !["tmax40", "src33"].includes(js.features) || !["log_local", "log_ratio"].includes(js.target)) throw new Error("output/features/target not supported");
     const core = js.model.type === "gpr" ? makeGPR(js.model) : js.model.type === "mlp_ensemble" ? makeMLP(js.model) : null;
-    if (!core) throw new Error("model.type은 gpr 또는 mlp_ensemble");
+    if (!core) throw new Error("model.type must be gpr or mlp_ensemble");
     const ss = (js.calibration && js.calibration.sigma_scale) || 1;
     const back = (y, dts) => js.target === "log_local" ? dts + Math.exp(y) : dts * Math.exp(y);
     const one = (f, dts) => { const o = core.predict(f), sd = o.sd * ss; return { mu: o.mu, sd, dT: back(o.mu, dts), up: k => back(o.mu + k * sd, dts) }; };
@@ -280,14 +280,15 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const f1 = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d) : "–", clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 const SIG = 5.670e-8, GREV = [0, 1 / 6, 0.5, 5 / 6, 1];
-const MATS = [{ id: "al", name: "알루미늄 6063", k: 201, rho: 2.70 }, { id: "adc", name: "ADC12", k: 96, rho: 2.70 }, { id: "cu", name: "구리", k: 390, rho: 8.94 }, { id: "pl", name: "열전도 플라스틱", k: 8, rho: 1.7 }];
-const FIN = [{ id: "bare", name: "맨 알루미늄", eps: 0.05 }, { id: "adc", name: "ADC12 주조면", eps: 0.13 }, { id: "anod", name: "아노다이징", eps: 0.85 }, { id: "black", name: "흑색 도장", eps: 0.95 }, { id: "pl", name: "플라스틱 표면", eps: 0.90 }];
+const MATS = [{ id: "al", name: "Aluminium 6063", k: 201, rho: 2.70 }, { id: "adc", name: "ADC12", k: 96, rho: 2.70 }, { id: "cu", name: "Copper", k: 390, rho: 8.94 }, { id: "pl", name: "Thermally conductive plastic", k: 8, rho: 1.7 }];
+const FIN = [{ id: "bare", name: "Bare aluminium", eps: 0.05 }, { id: "adc", name: "ADC12 cast surface", eps: 0.13 }, { id: "anod", name: "Anodized", eps: 0.85 }, { id: "black", name: "Black paint", eps: 0.95 }, { id: "pl", name: "Plastic surface", eps: 0.90 }];
 const ENV = { right: [46, 46, 46, 46, 46, 46, 26, 26, 26], flat: [46, 46, 46, 46, 46, 46, 46, 46, 46], mid: [46, 46, 46, 30, 30, 30, 46, 46, 46] };
 const envPts = key => ENV[key].map((h, i) => ({ u: i / 8, h }));
 const DEF = () => ({ W: 100, D: 100, S: 7.8, t: 2, tb: 4, L: [30, 36, 36, 18, 18], k: 201, rho: 2.70, mat: "al", eps: 0.85, fin: "anod", TA: 40,
   src: [{ name: "SoC", x: -12, z: -14, w: 20, d: 20, Q: 16, lim: 95, th: 0.4 }, { name: "PMIC", x: 30, z: 26, w: 12, d: 12, Q: 4, lim: 105, th: 2.0 }],
   env: envPts("right"), arMax: 10, margin: { method: "sfg", sf: 1.2, kq: "1.0", k: 3, fixed: 10, pct: 0, addK: 0 }, obj: "vol" });
 let st = DEF(), saved = [], last = null, optRes = null, stopOpt = false;
+try { const _s = sessionStorage.getItem('hs_state'); if (_s) { st = Object.assign(DEF(), JSON.parse(_s)); sessionStorage.removeItem('hs_state'); } } catch (er) {}
 try { const s = JSON.parse(localStorage.getItem("hs-design") || "null"); if (s && s.src) st = Object.assign(DEF(), s); saved = JSON.parse(localStorage.getItem("hs-saved") || "[]"); } catch (e) { }
 const MODELS = { Tmax: [], Ti: [] }, act = { Tmax: null, Ti: null };
 
@@ -309,11 +310,11 @@ function upper(o, meta, s) {
 const envH = (s, x) => { const u = clamp((x + s.W / 2) / s.W, 0, 1), e = s.env; for (let i = 1; i < e.length; i++) if (u <= e[i].u) { const a = (u - e[i - 1].u) / (e[i].u - e[i - 1].u || 1); return e[i - 1].h + a * (e[i].h - e[i - 1].h); } return e[e.length - 1].h; };
 function evaluate(s, fast) {
   const out = { warn: [], err: [] }, R = HS.DESIGN_RANGE;
-  if (!s.src.length) { out.err.push("발열원이 없습니다"); return out; }
-  if (!act.Ti && !act.Tmax) { out.err.push("모델이 없습니다"); return out; }
+  if (!s.src.length) { out.err.push("No heat sources"); return out; }
+  if (!act.Ti && !act.Tmax) { out.err.push("No model"); return out; }
   for (let i = 0; i < s.src.length; i++) for (let j = i + 1; j < s.src.length; j++) {
     const a = s.src[i], b = s.src[j], gx = Math.abs(a.x - b.x) - (a.w + b.w) / 2, gz = Math.abs(a.z - b.z) - (a.d + b.d) / 2;
-    if (Math.max(gx, gz) < 1) out.err.push(`${a.name}와 ${b.name} 사이가 1 mm보다 가깝습니다`);
+    if (Math.max(gx, gz) < 1) out.err.push(`${a.name} and ${b.name}  are closer than 1 mm`);
   }
   const P = HS.prepare(toRow(s)), r = P.r; out.P = P; out.N = r.N; out.Sact = r.S_act; out.Ls = P.Ls; out.dts = P.dts;
   out.vol = (s.W * s.D * s.tb + HS.sum(P.Ls) * s.t * s.D) / 1000; out.mass = out.vol * s.rho;
@@ -332,13 +333,13 @@ function evaluate(s, fast) {
   out.worst = Math.min(...out.parts.map(p => p.margin)); out.worstI = out.parts.findIndex(p => p.margin === out.worst);
   if (!fast && tmM) { const o = tmM.predict(P); out.tmax = { T: s.TA + o.dT, Tup: s.TA + upper(o, tmM.meta, s) }; }
   if (!fast) {
-    const W = (v, k, nm, u = "mm") => { if (v < R[k][0] - 1e-9 || v > R[k][1] + 1e-9) out.warn.push(`${nm} ${f1(v)} ${u}: 학습 범위 ${R[k][0]}–${R[k][1]} 밖(외삽)`); };
-    W(s.W, "W", "판 폭 W"); W(s.D, "D", "깊이 D"); W(s.t, "t", "핀 두께"); W(s.tb, "tb", "베이스 두께"); W(s.k, "k", "열전도율", "W/m·K"); W(s.eps, "eps", "방사율", ""); W(s.TA, "TA", "주위 온도", "°C");
-    if (r.S_act < 3.5 || r.S_act > 13.5) out.warn.push(`실제 핀 간격 ${f1(r.S_act, 2)} mm: 학습 범위 3.5–13.5 밖`);
-    s.L.forEach((v, i) => W(v, "L", `핀 길이 L${i + 1}`)); s.src.forEach(p => { W(p.w, "w", `${p.name} 폭`); W(p.d, "d", `${p.name} 길이`); });
-    const cap = Math.min(30, 0.3 * s.W * s.D / 100); if (P.Q > cap + 1e-9) out.warn.push(`발열 합계 ${f1(P.Q)} W: 학습 상한 ${f1(cap)} W(= min(30 W, 0.3 W/cm² × 면적)) 초과`);
-    if (out.envViol > 0) out.warn.push(`핀 ${out.finViol.filter(v => v > 0).length}장이 허용 높이를 넘습니다(최대 ${f1(Math.max(...out.finViol))} mm)`);
-    if (out.ar > s.arMax) out.warn.push(`핀 높이/간격 ${f1(out.ar)}: 압출 한계 ${s.arMax} 초과`);
+    const W = (v, k, nm, u = "mm") => { if (v < R[k][0] - 1e-9 || v > R[k][1] + 1e-9) out.warn.push(`${nm} ${f1(v)} ${u}: outside training range ${R[k][0]}–${R[k][1]}  (extrapolation)`); };
+    W(s.W, "W", "Plate width W"); W(s.D, "D", "Depth D"); W(s.t, "t", "Fin thickness"); W(s.tb, "tb", "Base thickness"); W(s.k, "k", "Thermal conductivity", "W/m·K"); W(s.eps, "eps", "Emissivity", ""); W(s.TA, "TA", "Ambient temperature", "°C");
+    if (r.S_act < 3.5 || r.S_act > 13.5) out.warn.push(`Actual fin spacing ${f1(r.S_act, 2)}  mm: outside training range 3.5–13.5`);
+    s.L.forEach((v, i) => W(v, "L", `Fin length L${i + 1}`)); s.src.forEach(p => { W(p.w, "w", `${p.name} width`); W(p.d, "d", `${p.name} length`); });
+    const cap = Math.min(30, 0.3 * s.W * s.D / 100); if (P.Q > cap + 1e-9) out.warn.push(`Total heat ${f1(P.Q)}  W: above training limit ${f1(cap)}  W (= min(30 W, 0.3 W/cm² × area))`);
+    if (out.envViol > 0) out.warn.push(`${out.finViol.filter(v => v > 0).length} fin(s) exceed the allowable height (max ${f1(Math.max(...out.finViol))} mm)`);
+    if (out.ar > s.arMax) out.warn.push(`Fin height/spacing ${f1(out.ar)}: extrusion limit ${s.arMax}  exceeded`);
   }
   out.cv = Math.max(0, -out.worst) / 5 + out.envViol + Math.max(0, out.ar - s.arMax) + (out.err.length ? 100 : 0);
   return out;
@@ -363,10 +364,10 @@ function drawSection() {
   h += `<polyline points="${Array.from({ length: 81 }, (_, i) => `${X(-s.W / 2 + i / 80 * s.W)},${Y(s.tb + HS.bspl(s.L, i / 80))}`).join(" ")}" class="tip"/>`;
   h += `<polyline points="${ep}" class="envl"/>`;
   s.src.forEach((p, i) => { const pt = last.parts[i]; h += `<rect x="${X(p.x - p.w / 2)}" y="${Y(0)}" width="${p.w * sc}" height="${4 * sc}" fill="${partHeat(pt, s)}" class="chip"/>`; });
-  s.env.forEach((e, i) => { const x = X(-s.W / 2 + e.u * s.W), y = Y(e.h); h += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" class="eh" data-kind="E" data-i="${i}"><title>허용 높이 ${f1(e.h)} mm</title></rect>`; });
+  s.env.forEach((e, i) => { const x = X(-s.W / 2 + e.u * s.W), y = Y(e.h); h += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" class="eh" data-kind="E" data-i="${i}"><title>Allowable height ${f1(e.h)} mm</title></rect>`; });
   cp.forEach(([x, y], j) => { const ye = Y(envH(s, -s.W / 2 + GREV[j] * s.W)), ty = Math.abs(ye - y) < 30 || y - 14 < 14 ? y + 24 : y - 14;
     h += `<circle cx="${x}" cy="${y}" r="9" class="lh" data-kind="L" data-i="${j}"><title>L${j + 1} = ${f1(s.L[j])} mm</title></circle><text x="${x}" y="${ty}" class="lbl c lb">L${j + 1}</text>`; });
-  h += `<text x="${X(-s.W / 2) + 6}" y="${Y(50.5)}" class="lbl warnc">허용 높이 밖</text>`;
+  h += `<text x="${X(-s.W / 2) + 6}" y="${Y(50.5)}" class="lbl warnc">Outside allowable height</text>`;
   h += `<line x1="${X(s.W / 2) - 10 * sc}" x2="${X(s.W / 2)}" y1="${Hp - 5}" y2="${Hp - 5}" class="scale"/><text x="${X(s.W / 2) - 5 * sc}" y="${Hp - 9}" class="lbl c">10 mm</text>`;
   sv.innerHTML = h;
 }
@@ -382,32 +383,32 @@ function drawBottom() {
     h += `<text x="${x + w / 2}" y="${y - 5}" class="lbl c">${esc(p.name)} ${f1(pt.Tj, 0)}°</text>`;
   });
   const ax = X(s.W / 2) + 14; h += `<line x1="${ax}" x2="${ax}" y1="${Z(-s.D / 2)}" y2="${Z(s.D / 2)}" class="flow" marker-end="url(#arr)"/><defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" class="arrh"/></marker></defs>`;
-  h += `<text x="${ax}" y="${Z(-s.D / 2) + 14}" class="lbl c">공기</text>`;
+  h += `<text x="${ax}" y="${Z(-s.D / 2) + 14}" class="lbl c">air</text>`;
   sv.innerHTML = h;
 }
 // ---------- 결과 ----------
 function renderResult() {
   const e = last, box = $("#result");
-  if (!e || e.err.length || !e.parts) { box.innerHTML = `<p class="verdict bad"><b>계산 불가</b></p><ul class="warn">${(e ? e.err : ["모델을 불러오는 중"]).map(w => `<li>${esc(w)}</li>`).join("")}</ul>`; return; }
+  if (!e || e.err.length || !e.parts) { box.innerHTML = `<p class="verdict bad"><b>Cannot compute</b></p><ul class="warn">${(e ? e.err : ["Loading models"]).map(w => `<li>${esc(w)}</li>`).join("")}</ul>`; return; }
   const ok = e.worst >= 0 && e.envViol === 0 && e.ar <= st.arMax, wp = e.parts[e.worstI];
-  box.innerHTML = `<p class="verdict ${ok ? "ok" : "bad"}"><b>${ok ? "통과" : "다시 설계"}</b> <span>${ok ? "모든 부품이 여유를 포함해 허용 온도 안" : e.worst < 0 ? "허용 온도를 넘는 부품이 있음" : "형상 제약 위반"}</span></p>
-  <div class="hero"><span>가장 여유 없는 부품 · ${esc(wp.name)}</span><strong>${e.worst >= 0 ? "+" : ""}${f1(e.worst)}<small> °C</small></strong><span>T<sub>j</sub> ${f1(wp.Tj)} °C / 허용 ${f1(wp.lim, 0)} °C</span></div>
-  <p class="note">여유 방식: ${marginText()}</p>
-  <table class="parts"><thead><tr><th>부품</th><th>Q W</th><th>예측 °C</th><th>여유 포함</th><th>T<sub>j</sub></th><th>여유</th></tr></thead><tbody>${e.parts.map(p => `<tr><td>${esc(p.name)}</td><td>${f1(p.Q)}</td><td>${f1(p.T)}</td><td>${f1(p.Tup)}</td><td>${f1(p.Tj)}</td><td class="${p.margin < 0 ? "neg" : "pos"}">${p.margin >= 0 ? "+" : ""}${f1(p.margin)}</td></tr>`).join("")}</tbody></table>
-  <dl class="kv"><div><dt>방열판 최고 온도</dt><dd>${e.tmax ? `${f1(e.tmax.T)} °C <small>(여유 포함 ${f1(e.tmax.Tup)})</small>` : "–"}</dd></div>
-  <div><dt>부피 · 질량</dt><dd>${f1(e.vol)} cm³ · ${f1(e.mass, 0)} g</dd></div><div><dt>핀</dt><dd>${e.N}장 · 간격 ${f1(e.Sact, 2)} mm</dd></div>
-  <div><dt>핀 높이/간격</dt><dd>${f1(e.ar)} <small>(한계 ${st.arMax})</small></dd></div><div><dt>복사 비중</dt><dd>${f1(e.radShare * 100, 0)} %</dd></div><div><dt>평균 표면 과열</dt><dd>${f1(e.dts)} K</dd></div></dl>
+  box.innerHTML = `<p class="verdict ${ok ? "ok" : "bad"}"><b>${ok ? "PASS" : "REDESIGN"}</b> <span>${ok ? "All parts within allowable temperature, margin included" : e.worst < 0 ? "A part exceeds its allowable temperature" : "Shape constraint violated"}</span></p>
+  <div class="hero"><span>Least-margin part · ${esc(wp.name)}</span><strong>${e.worst >= 0 ? "+" : ""}${f1(e.worst)}<small> °C</small></strong><span>T<sub>j</sub> ${f1(wp.Tj)}  °C / allowable ${f1(wp.lim, 0)} °C</span></div>
+  <p class="note">Margin method: ${marginText()}</p>
+  <table class="parts"><thead><tr><th>Part</th><th>Q W</th><th>Predicted °C</th><th>With margin</th><th>T<sub>j</sub></th><th>Margin</th></tr></thead><tbody>${e.parts.map(p => `<tr><td>${esc(p.name)}</td><td>${f1(p.Q)}</td><td>${f1(p.T)}</td><td>${f1(p.Tup)}</td><td>${f1(p.Tj)}</td><td class="${p.margin < 0 ? "neg" : "pos"}">${p.margin >= 0 ? "+" : ""}${f1(p.margin)}</td></tr>`).join("")}</tbody></table>
+  <dl class="kv"><div><dt>Heat sink max. temperature</dt><dd>${e.tmax ? `${f1(e.tmax.T)} °C <small>(with margin ${f1(e.tmax.Tup)})</small>` : "–"}</dd></div>
+  <div><dt>Volume · mass</dt><dd>${f1(e.vol)} cm³ · ${f1(e.mass, 0)} g</dd></div><div><dt>Fins</dt><dd>${e.N} fins · spacing ${f1(e.Sact, 2)} mm</dd></div>
+  <div><dt>Fin height/spacing</dt><dd>${f1(e.ar)} <small>(limit ${st.arMax})</small></dd></div><div><dt>Radiation share</dt><dd>${f1(e.radShare * 100, 0)} %</dd></div><div><dt>Mean surface superheat</dt><dd>${f1(e.dts)} K</dd></div></dl>
   ${e.warn.length ? `<ul class="warn">${e.warn.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}`;
 }
 function marginText() { const M = st.margin, c = act.Ti ? act.Ti.meta.calibration : act.Tmax.meta.calibration; let t;
-  if (M.method === "sfg") t = `재료군별 안전계수 ×${(+c.sf_groups[grp(st.k)]).toFixed(2)} (온도 상승에 곱함, k ${st.k})`; else if (M.method === "sf") t = `안전계수 ×${M.sf}`;
-  else if (M.method === "ks") t = `예측 분포 상한 μ + ${M.kq === "manual" ? M.k : f1(c.k[M.kq], 2)}σ`; else t = `고정 여유 +${M.fixed} °C`;
-  return t + (M.pct ? `, 해석 모델 불확실성 +${M.pct} %` : "") + (M.addK ? `, 추가 +${M.addK} K` : ""); }
+  if (M.method === "sfg") t = `Material-group safety factor ×${(+c.sf_groups[grp(st.k)]).toFixed(2)}  (multiplies temperature rise, k ${st.k})`; else if (M.method === "sf") t = `Safety factor ×${M.sf}`;
+  else if (M.method === "ks") t = `Upper predictive bound μ + ${M.kq === "manual" ? M.k : f1(c.k[M.kq], 2)}σ`; else t = `Fixed margin +${M.fixed} °C`;
+  return t + (M.pct ? `, analysis-model uncertainty +${M.pct} %` : "") + (M.addK ? `, extra +${M.addK} K` : ""); }
 // ---------- 입력 ----------
 const CTL = {
-  W: ["판 폭 W", 60, 150, 1, "mm"], D: ["깊이 D (공기 방향)", 40, 150, 1, "mm"], TA: ["주위 온도", 25, 55, 0.5, "°C"], eps: ["방사율 ε", 0.05, 0.95, 0.01, ""], k: ["열전도율 k", 5, 400, 1, "W/m·K"],
-  S: ["핀 간격 S (목표)", 3.5, 13, 0.1, "mm"], t: ["핀 두께 t", 1.2, 3, 0.05, "mm"], tb: ["베이스 두께", 1.5, 8, 0.1, "mm"], arMax: ["압출 한계 높이/간격", 6, 14, 0.5, ""],
-  L0: ["핀 길이 L1", 3, 38, 0.5, "mm"], L1: ["L2", 3, 38, 0.5, "mm"], L2: ["L3 (가운데)", 3, 38, 0.5, "mm"], L3: ["L4", 3, 38, 0.5, "mm"], L4: ["L5", 3, 38, 0.5, "mm"]
+  W: ["Plate width W", 60, 150, 1, "mm"], D: ["Depth D (airflow direction)", 40, 150, 1, "mm"], TA: ["Ambient temperature", 25, 55, 0.5, "°C"], eps: ["Emissivity ε", 0.05, 0.95, 0.01, ""], k: ["Thermal conductivity k", 5, 400, 1, "W/m·K"],
+  S: ["Fin spacing S (target)", 3.5, 13, 0.1, "mm"], t: ["Fin thickness t", 1.2, 3, 0.05, "mm"], tb: ["Base thickness", 1.5, 8, 0.1, "mm"], arMax: ["Extrusion limit height/spacing", 6, 14, 0.5, ""],
+  L0: ["Fin length L1", 3, 38, 0.5, "mm"], L1: ["L2", 3, 38, 0.5, "mm"], L2: ["L3 (middle)", 3, 38, 0.5, "mm"], L3: ["L4", 3, 38, 0.5, "mm"], L4: ["L5", 3, 38, 0.5, "mm"]
 };
 const getv = k => k[0] === "L" && k.length === 2 ? st.L[+k[1]] : st[k], setv = (k, v) => { if (k[0] === "L" && k.length === 2) st.L[+k[1]] = v; else st[k] = v; };
 const ctlHTML = k => { const [lab, a, b, stp, u] = CTL[k], v = getv(k), lg = k === "k";
@@ -416,21 +417,21 @@ function renderCond() {
   $("#c-plate").innerHTML = ["W", "D", "TA"].map(ctlHTML).join("");
   $("#c-mat").innerHTML = MATS.map(m => `<button class="chipbtn${st.mat === m.id ? " on" : ""}" data-mat="${m.id}">${m.name}<small>k ${m.k}</small></button>`).join("") + ctlHTML("k");
   $("#c-fin").innerHTML = FIN.map(m => `<button class="chipbtn${st.fin === m.id ? " on" : ""}" data-fin="${m.id}">${m.name}<small>ε ${m.eps}</small></button>`).join("") + ctlHTML("eps");
-  $("#c-src").innerHTML = `<table class="srct stack"><thead><tr><th>이름</th><th>x mm</th><th>z mm</th><th>폭 mm</th><th>길이 mm</th><th>발열 W</th><th>허용 T<sub>j</sub> °C</th><th>θ<sub>JC</sub> K/W</th><th></th></tr></thead><tbody>${st.src.map((p, i) =>
-    `<tr>${["name", "x", "z", "w", "d", "Q", "lim", "th"].map(f => `<td><input ${f === "name" ? 'type="text" maxlength="10"' : 'type="number" step="any"'} value="${f === "name" ? esc(p.name) : +(+p[f]).toFixed(2)}" data-s="${i}" data-f="${f}" aria-label="${f}"></td>`).join("")}<td><button class="mini" data-del="${i}" aria-label="삭제">삭제</button></td></tr>`).join("")}</tbody></table>
-    <button class="btn" id="addSrc" ${st.src.length >= 4 ? "disabled" : ""}>발열원 추가</button> <span class="note">바닥면 그림에서 사각형을 끌어 위치를 옮길 수 있습니다. 최대 4개, 서로 1 mm 이상.</span>`;
+  $("#c-src").innerHTML = `<table class="srct stack"><thead><tr><th>Name</th><th>x mm</th><th>z mm</th><th>Width mm</th><th>Length mm</th><th>Heat W</th><th>Allowable T<sub>j</sub> °C</th><th>θ<sub>JC</sub> K/W</th><th></th></tr></thead><tbody>${st.src.map((p, i) =>
+    `<tr>${["name", "x", "z", "w", "d", "Q", "lim", "th"].map(f => `<td><input ${f === "name" ? 'type="text" maxlength="10"' : 'type="number" step="any"'} value="${f === "name" ? esc(p.name) : +(+p[f]).toFixed(2)}" data-s="${i}" data-f="${f}" aria-label="${f}"></td>`).join("")}<td><button class="mini" data-del="${i}" aria-label="Delete">Delete</button></td></tr>`).join("")}</tbody></table>
+    <button class="btn" id="addSrc" ${st.src.length >= 4 ? "disabled" : ""}>Add heat source</button> <span class="note">Drag a rectangle in the bottom view to move it. Up to 4, at least 1 mm apart.</span>`;
 }
 function renderShape() {
   $("#s-fin").innerHTML = ["S", "t", "tb", "arMax"].map(ctlHTML).join("");
   $("#s-len").innerHTML = ["L0", "L1", "L2", "L3", "L4"].map(ctlHTML).join("");
-  $("#env-btns").innerHTML = [["right", "오른쪽 높은 부품"], ["mid", "가운데 케이스 리브"], ["flat", "제약 없음 46 mm"]].map(([k, n]) => `<button class="chipbtn" data-env="${k}">${n}</button>`).join("");
+  $("#env-btns").innerHTML = [["right", "Tall part on the right"], ["mid", "Case rib in the middle"], ["flat", "No constraint, 46 mm"]].map(([k, n]) => `<button class="chipbtn" data-env="${k}">${n}</button>`).join("");
 }
 function syncInputs(skip) { $$("[data-c]").forEach(el => { if (el === skip) return; const v = getv(el.dataset.c); el.value = el.dataset.r && el.dataset.c === "k" ? Math.log(v) : el.dataset.r ? v : +(+v).toFixed(2); }); }
 // ---------- 민감도 · 비교 ----------
 function sensitivity() {
   const base = last; if (!base || !base.parts) return "";
-  const vars = [["핀 간격 S", s => s.S += 0.95], ["핀 두께 t", s => s.t += 0.18], ["베이스 두께", s => s.tb += 0.65], ...[0, 1, 2, 3, 4].map(j => [`핀 길이 L${j + 1}`, s => s.L[j] += 3.5]),
-    ["방사율 ε +0.1", s => s.eps = clamp(s.eps + 0.1, 0.05, 0.95)], ["열전도율 ×1.25", s => s.k *= 1.25], ["주위 온도 +5 °C", s => s.TA += 5], ["발열 전체 ×1.1", s => s.src.forEach(p => p.Q *= 1.1)]];
+  const vars = [["Fin spacing S", s => s.S += 0.95], ["Fin thickness t", s => s.t += 0.18], ["Base thickness", s => s.tb += 0.65], ...[0, 1, 2, 3, 4].map(j => [`Fin length L${j + 1}`, s => s.L[j] += 3.5]),
+    ["Emissivity ε +0.1", s => s.eps = clamp(s.eps + 0.1, 0.05, 0.95)], ["Conductivity ×1.25", s => s.k *= 1.25], ["Ambient +5 °C", s => s.TA += 5], ["All heat ×1.1", s => s.src.forEach(p => p.Q *= 1.1)]];
   const rows = vars.map(([n, f]) => { const s = JSON.parse(JSON.stringify(st)); f(s); const e = evaluate(s, true); return [n, (e.worst ?? NaN) - base.worst, (e.vol ?? NaN) - base.vol]; }).filter(r => Number.isFinite(r[1]));
   const m = Math.max(...rows.map(r => Math.abs(r[1])), 0.1); rows.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   return rows.map(([n, d, dv]) => `<div class="bar"><span>${n}</span><div class="track"><i class="${d >= 0 ? "pos" : "neg"}" style="${d >= 0 ? "left:50%" : `left:${50 - Math.abs(d) / m * 50}%`};width:${Math.abs(d) / m * 50}%"></i></div><b>${d >= 0 ? "+" : ""}${f1(d)} °C</b><em>${dv >= 0 ? "+" : ""}${f1(dv)} cm³</em></div>`).join("");
@@ -443,40 +444,40 @@ function compareRows(list, apply) {
 function renderCompare() {
   $("#cmp-fin").innerHTML = compareRows(FIN.map(m => [`${m.name} (ε ${m.eps})`, s => { s.eps = m.eps; }]));
   $("#cmp-mat").innerHTML = compareRows(MATS.map(m => [`${m.name} (k ${m.k})`, s => { s.k = m.k; s.rho = m.rho; }]));
-  $("#saved").innerHTML = saved.length ? `<table class="stack"><thead><tr><th>이름</th><th>재료 · 마감</th><th>N · S · t · tb</th><th>부피 cm³</th><th>질량 g</th><th>최소 여유 °C</th><th></th></tr></thead><tbody>${saved.map((d, i) => { const e = evaluate(d, true);
-    return `<tr><td>${esc(d.label)}</td><td>k ${d.k} · ε ${d.eps}</td><td>${e.N} · ${f1(e.Sact, 1)} · ${f1(d.t)} · ${f1(d.tb)}</td><td>${f1(e.vol)}</td><td>${f1(e.mass, 0)}</td><td class="${e.worst < 0 ? "neg" : "pos"}">${f1(e.worst)}</td><td><button class="mini" data-load="${i}">불러오기</button> <button class="mini" data-rm="${i}">지우기</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="note">아직 저장한 설계가 없습니다. 위 버튼으로 현재 설계를 저장해 나란히 비교하세요.</p>`;
+  $("#saved").innerHTML = saved.length ? `<table class="stack"><thead><tr><th>Name</th><th>Material · finish</th><th>N · S · t · tb</th><th>Volume cm³</th><th>Mass g</th><th>Min. margin °C</th><th></th></tr></thead><tbody>${saved.map((d, i) => { const e = evaluate(d, true);
+    return `<tr><td>${esc(d.label)}</td><td>k ${d.k} · ε ${d.eps}</td><td>${e.N} · ${f1(e.Sact, 1)} · ${f1(d.t)} · ${f1(d.tb)}</td><td>${f1(e.vol)}</td><td>${f1(e.mass, 0)}</td><td class="${e.worst < 0 ? "neg" : "pos"}">${f1(e.worst)}</td><td><button class="mini" data-load="${i}">Load</button> <button class="mini" data-rm="${i}">Delete</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="note">No saved designs yet. Save the current design with the button above to compare side by side.</p>`;
 }
 // ---------- 여유 · 모델 ----------
 function renderMargin() {
   const M = st.margin, ti = act.Ti && act.Ti.meta.calibration, tm = act.Tmax && act.Tmax.meta.calibration;
-  $("#m-method").innerHTML = [["sfg", "재료군별 안전계수 (검증값)", "학습 데이터 빼고-예측 잔차의 최댓값을 0.05 단위로 올린 값. 독립 검증에서 T_max 100 %, T_i 99.96 % 포함"], ["sf", "안전계수 직접 입력", "온도 상승(T − T_amb)에 곱함"], ["ks", "예측 분포 상한 μ + kσ", "모델이 불확실한 곳일수록 여유가 커짐"], ["fixed", "고정 여유", "모든 설계에 같은 °C를 더함"]]
+  $("#m-method").innerHTML = [["sfg", "Material-group safety factor (validated)", "Maximum leave-out residual rounded up to 0.05. Independent test coverage: T_max 100 %, T_i 99.96 %"], ["sf", "Enter safety factor", "Multiplies the temperature rise (T − T_amb)"], ["ks", "Upper predictive bound μ + kσ", "More margin where the model is less certain"], ["fixed", "Fixed margin", "Adds the same °C to every design"]]
     .map(([v, n, d]) => `<label class="radio"><input type="radio" name="mm" value="${v}" ${M.method === v ? "checked" : ""}><span><b>${n}</b><small>${d}</small></span></label>`).join("");
-  $("#m-vals").innerHTML = `<label class="ctl"><span>안전계수</span><input type="number" step="0.01" min="1" max="2" value="${M.sf}" data-m="sf"><em>×</em></label>
-    <label class="ctl"><span>k 선택</span><select data-m="kq">${[["0.99", "학습 99 %"], ["0.995", "학습 99.5 %"], ["1.0", "학습 최대(100 %)"], ["manual", "직접 입력"]].map(([v, n]) => `<option value="${v}" ${M.kq === v ? "selected" : ""}>${n}</option>`).join("")}</select><input type="number" step="0.1" min="0" max="8" value="${M.k}" data-m="k"><em>k</em></label>
-    <label class="ctl"><span>고정 여유</span><input type="number" step="0.5" min="0" max="80" value="${M.fixed}" data-m="fixed"><em>°C</em></label>
-    <label class="ctl"><span>해석 모델 불확실성</span><input type="number" step="1" min="0" max="50" value="${M.pct}" data-m="pct"><em>% (ΔT에 곱)</em></label>
-    <label class="ctl"><span>추가 여유</span><input type="number" step="1" min="0" max="30" value="${M.addK}" data-m="addK"><em>K</em></label>`;
+  $("#m-vals").innerHTML = `<label class="ctl"><span>Safety factor</span><input type="number" step="0.01" min="1" max="2" value="${M.sf}" data-m="sf"><em>×</em></label>
+    <label class="ctl"><span>Choose k</span><select data-m="kq">${[["0.99", "Training 99 %"], ["0.995", "Training 99.5 %"], ["1.0", "Training max. (100 %)"], ["manual", "Custom"]].map(([v, n]) => `<option value="${v}" ${M.kq === v ? "selected" : ""}>${n}</option>`).join("")}</select><input type="number" step="0.1" min="0" max="8" value="${M.k}" data-m="k"><em>k</em></label>
+    <label class="ctl"><span>Fixed margin</span><input type="number" step="0.5" min="0" max="80" value="${M.fixed}" data-m="fixed"><em>°C</em></label>
+    <label class="ctl"><span>analysis-model uncertainty</span><input type="number" step="1" min="0" max="50" value="${M.pct}" data-m="pct"><em>% (× ΔT)</em></label>
+    <label class="ctl"><span>extra margin</span><input type="number" step="1" min="0" max="30" value="${M.addK}" data-m="addK"><em>K</em></label>`;
   const row = (n, c) => c ? `<tr><td>${n}</td><td>${["k<20", "20-100", "k>=100"].map(g => (+c.sf_groups[g]).toFixed(2)).join(" / ")}</td><td>${["0.99", "0.995", "1.0"].map(q => f1(c.k[q], 2)).join(" / ")}</td><td>${esc(c.source)}</td></tr>` : "";
-  $("#m-cal").innerHTML = `<table class="stack"><thead><tr><th>모델</th><th>안전계수 k&lt;20 / 20–100 / ≥100</th><th>k (99 / 99.5 / 100 %)</th><th>정한 데이터</th></tr></thead><tbody>${row("T_i · " + (act.Ti ? esc(act.Ti.meta.id) : ""), ti)}${row("T_max · " + (act.Tmax ? esc(act.Tmax.meta.id) : ""), tm)}</tbody></table>`;
+  $("#m-cal").innerHTML = `<table class="stack"><thead><tr><th>Models</th><th>Safety factor k&lt;20 / 20–100 / ≥100</th><th>k (99 / 99.5 / 100 %)</th><th>Data used</th></tr></thead><tbody>${row("T_i · " + (act.Ti ? esc(act.Ti.meta.id) : ""), ti)}${row("T_max · " + (act.Tmax ? esc(act.Tmax.meta.id) : ""), tm)}</tbody></table>`;
 }
 // ---------- 모델 선택 (펼침 목록) ----------
-const ROLE_LAB = { Ti: "부품별 온도 T_i · 판정에 사용", Tmax: "방열판 최고 온도 T_max · 표시·확인용" };
-const mKind = md => md.model.type === "gpr" ? "GPR" : md.model.type === "mlp_ensemble" ? `MLP 앙상블 ${md.model.members ? md.model.members.length + "개" : ""}` : md.model.type;
-const mInfo = md => `${mKind(md)} · 독립 검증 평균 상대 오차 ${md.metrics ? md.metrics.test_mape + " %" : "미기재"}`;
+const ROLE_LAB = { Ti: "Part temperature T_i · used for the check", Tmax: "Heat sink max. temperature T_max · display and cross-check" };
+const mKind = md => md.model.type === "gpr" ? "GPR" : md.model.type === "mlp_ensemble" ? `MLP ensemble ${md.model.members ? md.model.members.length + "" : ""}` : md.model.type;
+const mInfo = md => `${mKind(md)}  · independent-test mean relative error ${md.metrics ? md.metrics.test_mape + " %" : "not given"}`;
 function ddHTML(role, where) {
   const L = MODELS[role], a = act[role], id = `dd-${where}-${role}`;
-  if (!L.length || !a) return `<div class="dd"><span class="ddl">${ROLE_LAB[role]}</span><p class="note">불러온 모델 없음</p></div>`;
+  if (!L.length || !a) return `<div class="dd"><span class="ddl">${ROLE_LAB[role]}</span><p class="note">No loaded models</p></div>`;
   return `<div class="dd"><span class="ddl" id="${id}-l">${ROLE_LAB[role]}</span>
     <button type="button" class="ddb" id="${id}" data-ddt="${role}" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${id}-l ${id}"><span><b>${esc(a.meta.name)}</b><small>${mInfo(a.meta)}</small></span><i aria-hidden="true">▾</i></button>
-    <ul class="ddm" role="listbox" aria-labelledby="${id}-l" hidden>${L.map((m, i) => `<li role="option" tabindex="-1" aria-selected="${m === a}" data-ddo="${role}" data-i="${i}"><b>${esc(m.meta.name)}</b><small>${mInfo(m.meta)} · 학습 ${m.meta.metrics ? m.meta.metrics.n_train : "?"}개 · ${esc(m.from)}</small></li>`).join("")}</ul></div>`;
+    <ul class="ddm" role="listbox" aria-labelledby="${id}-l" hidden>${L.map((m, i) => `<li role="option" tabindex="-1" aria-selected="${m === a}" data-ddo="${role}" data-i="${i}"><b>${esc(m.meta.name)}</b><small>${mInfo(m.meta)}  · trained on ${m.meta.metrics ? m.meta.metrics.n_train : "?"} · ${esc(m.from)}</small></li>`).join("")}</ul></div>`;
 }
 function renderModels() {
   $("#mpick").innerHTML = ddHTML("Ti", "main") + ddHTML("Tmax", "main");
   const all = ["Ti", "Tmax"].flatMap(role => MODELS[role].map(m => ({ role, m })));
   $("#models").innerHTML = ddHTML("Ti", "tab") + ddHTML("Tmax", "tab") +
-    `<h3>불러온 모델 ${all.length}개</h3><table class="stack"><thead><tr><th>모델</th><th>출력</th><th>종류</th><th>학습</th><th>독립 검증 오차</th><th>출처</th></tr></thead><tbody>${all.map(({ role, m }) => { const md = m.meta;
-      return `<tr><td>${esc(md.name)}${act[role] === m ? " <b class='pos'>사용 중</b>" : ""}</td><td>${role === "Ti" ? "T_i" : "T_max"}</td><td>${mKind(md)}</td><td>${md.metrics ? md.metrics.n_train : "?"}</td><td>${md.metrics ? md.metrics.test_mape + " %" : "미기재"}</td><td>${esc(m.from)}</td></tr>`; }).join("")}</tbody></table>`;
-  $("#status").textContent = act.Ti ? `모델: ${act.Ti.meta.name}` : act.Tmax ? `모델: ${act.Tmax.meta.name}` : "모델 없음";
+    `<h3>Loaded model ${all.length}</h3><table class="stack"><thead><tr><th>Models</th><th>Output</th><th>Type</th><th>Training</th><th>Independent-test error</th><th>Source</th></tr></thead><tbody>${all.map(({ role, m }) => { const md = m.meta;
+      return `<tr><td>${esc(md.name)}${act[role] === m ? " <b class='pos'>In use</b>" : ""}</td><td>${role === "Ti" ? "T_i" : "T_max"}</td><td>${mKind(md)}</td><td>${md.metrics ? md.metrics.n_train : "?"}</td><td>${md.metrics ? md.metrics.test_mape + " %" : "not given"}</td><td>${esc(m.from)}</td></tr>`; }).join("")}</tbody></table>`;
+  $("#status").textContent = act.Ti ? `Model: ${act.Ti.meta.name}` : act.Tmax ? `Model: ${act.Tmax.meta.name}` : "No model";
 }
 function ddClose(keep) { $$(".ddm").forEach(u => { if (u === keep) return; u.hidden = true; const b = u.previousElementSibling; if (b) b.setAttribute("aria-expanded", "false"); }); }
 function ddOpen(btn) { const u = btn.nextElementSibling; ddClose(u); u.hidden = false; btn.setAttribute("aria-expanded", "true"); (u.querySelector('[aria-selected="true"]') || u.firstElementChild).focus(); }
@@ -526,29 +527,29 @@ async function runOpt() {
   optRes.done = true; renderOpt();
 }
 function renderOpt() {
-  const box = $("#o-out"); if (!optRes) { box.innerHTML = `<p class="note">아직 실행하지 않았습니다. 기본 설정(집단 60, 세대 50)은 약 3,000개 설계를 평가합니다.</p>`; drawPareto(); return; }
+  const box = $("#o-out"); if (!optRes) { box.innerHTML = `<p class="note">Not run yet. The default settings (population 60, 50 generations) evaluate about 3,000 designs.</p>`; drawPareto(); return; }
   const { P, g, G, evals, sec, done, obj } = optRes, feas = P.filter(p => p.cv === 0).sort((a, b) => a.f[0] - b.f[0]).filter((p, i, a) => i === 0 || p.v.some((v, j) => Math.abs(v - a[i - 1].v[j]) > 0.05)), u = obj === "mass" ? "g" : "cm³";
   $("#o-prog").style.width = `${g / G * 100}%`;
-  box.innerHTML = `<p class="note">${done ? "끝" : "진행 중"} · 세대 ${g}/${G} · 평가 ${evals.toLocaleString()}개 · ${f1(sec)} s · 조건을 만족하는 설계 ${feas.length}개</p>
-  ${feas.length ? `<table class="stack"><thead><tr><th></th><th>${obj === "mass" ? "질량 g" : "부피 cm³"}</th><th>최소 여유 °C</th><th>S · t · tb mm</th><th>L1–L5 mm</th><th></th></tr></thead><tbody>${feas.filter((p, i, a) => i === 0 || p.rank === 0).slice(0, 8).map((p, i) =>
-    `<tr><td>${i === 0 ? "<b>최소</b>" : ""}</td><td>${f1(p.f[0])}</td><td class="pos">+${f1(-p.f[1])}</td><td>${f1(p.v[0])} · ${f1(p.v[1], 2)} · ${f1(p.v[2])}</td><td>${p.v.slice(3).map(v => f1(v, 0)).join(", ")}</td><td><button class="mini" data-opt="${P.indexOf(p)}">적용</button></td></tr>`).join("")}</tbody></table>` : `<p class="note">아직 조건을 만족하는 설계가 없습니다. 세대 수를 늘리거나, 발열·허용 온도·허용 높이 조건을 확인하세요.</p>`}
-  <p class="note">단위 ${u}. 표의 설계는 대리모델 판단입니다. 고른 설계는 FEM(내보내기 탭 입력)으로 다시 확인하세요.</p>`;
+  box.innerHTML = `<p class="note">${done ? "Done" : "Running"}  · generation ${g}/${G}  · evaluated ${evals.toLocaleString()} · ${f1(sec)}  s · feasible designs ${feas.length}</p>
+  ${feas.length ? `<table class="stack"><thead><tr><th></th><th>${obj === "mass" ? "Mass g" : "Volume cm³"}</th><th>Min. margin °C</th><th>S · t · tb mm</th><th>L1–L5 mm</th><th></th></tr></thead><tbody>${feas.filter((p, i, a) => i === 0 || p.rank === 0).slice(0, 8).map((p, i) =>
+    `<tr><td>${i === 0 ? "<b>Min.</b>" : ""}</td><td>${f1(p.f[0])}</td><td class="pos">+${f1(-p.f[1])}</td><td>${f1(p.v[0])} · ${f1(p.v[1], 2)} · ${f1(p.v[2])}</td><td>${p.v.slice(3).map(v => f1(v, 0)).join(", ")}</td><td><button class="mini" data-opt="${P.indexOf(p)}">Apply</button></td></tr>`).join("")}</tbody></table>` : `<p class="note">No feasible design yet. Increase the generations or check the heat, allowable temperature and allowable height.</p>`}
+  <p class="note">Unit ${u}. Designs in the table are surrogate predictions. Re-check the chosen design with the FEM (Export tab input).</p>`;
   drawPareto();
 }
 function drawPareto() {
   const sv = $("#pareto"), Wp = sv.clientWidth, Hp = sv.clientHeight; if (!Wp) return;
-  if (!optRes) { sv.innerHTML = `<text x="${Wp / 2}" y="${Hp / 2}" class="lbl c">최적화를 실행하면 부피–여유 그래프가 나타납니다</text>`; return; }
+  if (!optRes) { sv.innerHTML = `<text x="${Wp / 2}" y="${Hp / 2}" class="lbl c">Run the optimization to see the volume–margin plot</text>`; return; }
   const pts = optRes.P.filter(p => p.f[0] < 1e8), xs = pts.map(p => p.f[0]), ys = pts.map(p => -p.f[1]); if (!pts.length) return;
   const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1, y0 = Math.min(0, ...ys), y1 = Math.max(1, ...ys), m = { l: 48, r: 12, t: 26, b: 34 };
   const X = x => m.l + (x - x0) / (x1 - x0 || 1) * (Wp - m.l - m.r), Y = y => Hp - m.b - (y - y0) / (y1 - y0 || 1) * (Hp - m.t - m.b);
   const tick = (a, b, n) => { const st_ = Math.pow(10, Math.floor(Math.log10((b - a) / n || 1))), k = [1, 2, 5, 10].find(k => (b - a) / (st_ * k) <= n) * st_; const o = []; for (let v = Math.ceil(a / k) * k; v <= b + 1e-9; v += k) o.push(+v.toFixed(6)); return o; };
-  let h = `<line x1="${m.l}" x2="${Wp - m.r}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/><text x="${Wp - m.r}" y="${Y(0) - 4}" class="lbl e">여유 0 °C</text>`;
+  let h = `<line x1="${m.l}" x2="${Wp - m.r}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/><text x="${Wp - m.r}" y="${Y(0) - 4}" class="lbl e">margin 0 °C</text>`;
   if (Wp > 520) { tick(x0, x1, 6).forEach(v => h += `<text x="${X(v)}" y="${Hp - m.b + 16}" class="lbl c">${v}</text>`); tick(y0, y1, 5).forEach(v => h += `<text x="${m.l - 6}" y="${Y(v) + 4}" class="lbl e">${v}</text><line x1="${m.l}" x2="${Wp - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/>`); }
-  h += `<text x="${(Wp + m.l) / 2}" y="${Hp - 4}" class="lbl c">${optRes.obj === "mass" ? "질량 g" : "부피 cm³"} →</text><text x="${m.l}" y="14" class="lbl">↑ 여유 °C</text>`;
+  h += `<text x="${(Wp + m.l) / 2}" y="${Hp - 4}" class="lbl c">${optRes.obj === "mass" ? "Mass g" : "Volume cm³"} →</text><text x="${m.l}" y="14" class="lbl">↑ margin °C</text>`;
   const fr = pts.filter(p => p.cv === 0 && p.rank === 0).sort((a, b) => a.f[0] - b.f[0]);
   if (fr.length > 1) h += `<polyline points="${fr.map(p => `${X(p.f[0])},${Y(-p.f[1])}`).join(" ")}" class="front"/>`;
-  pts.forEach(p => h += `<circle cx="${X(p.f[0])}" cy="${Y(-p.f[1])}" r="${p.cv === 0 ? 4.5 : 3}" class="${p.cv === 0 ? "pf" : "pi"}" data-opt="${optRes.P.indexOf(p)}"><title>${f1(p.f[0])} · 여유 ${f1(-p.f[1])} °C</title></circle>`);
-  if (fr.length) { const b = fr[0]; h += `<circle cx="${X(b.f[0])}" cy="${Y(-b.f[1])}" r="9" class="best"/><text x="${X(b.f[0]) + 12}" y="${Y(-b.f[1]) - 10}" class="lbl">최소 ${optRes.obj === "mass" ? "질량" : "부피"}</text>`; }
+  pts.forEach(p => h += `<circle cx="${X(p.f[0])}" cy="${Y(-p.f[1])}" r="${p.cv === 0 ? 4.5 : 3}" class="${p.cv === 0 ? "pf" : "pi"}" data-opt="${optRes.P.indexOf(p)}"><title>${f1(p.f[0])}  · margin ${f1(-p.f[1])} °C</title></circle>`);
+  if (fr.length) { const b = fr[0]; h += `<circle cx="${X(b.f[0])}" cy="${Y(-b.f[1])}" r="9" class="best"/><text x="${X(b.f[0]) + 12}" y="${Y(-b.f[1]) - 10}" class="lbl">min. ${optRes.obj === "mass" ? "mass" : "volume"}</text>`; }
   if (last && last.parts) { const cx = optRes.obj === "mass" ? last.mass : last.vol; if (cx >= x0 && cx <= x1) h += `<circle cx="${X(cx)}" cy="${Y(clamp(last.worst, y0, y1))}" r="7" class="cur"/>`; }
   sv.innerHTML = h;
 }
@@ -570,7 +571,7 @@ function showTab() { const t = location.hash.slice(1) || "cond", ok = $$(".panel
 document.addEventListener("input", e => { const el = e.target;
   if (el.dataset.c) { let v = +el.value; if (el.dataset.r && el.dataset.c === "k") v = Math.round(Math.exp(v)); if (!Number.isFinite(v)) return;
     setv(el.dataset.c, v); if (el.dataset.c === "k") st.mat = ""; if (el.dataset.c === "eps") st.fin = ""; syncInputs(el); update(); }
-  else if (el.dataset.f) { const p = st.src[+el.dataset.s], f = el.dataset.f; p[f] = f === "name" ? el.value || "부품" : +el.value; update(); }
+  else if (el.dataset.f) { const p = st.src[+el.dataset.s], f = el.dataset.f; p[f] = f === "name" ? el.value || "Part" : +el.value; update(); }
   else if (el.dataset.m) { const M = st.margin; M[el.dataset.m] = el.dataset.m === "kq" ? el.value : +el.value; if (el.dataset.m === "k") M.kq = "manual"; update(); }
   else if (el.name === "mm") { st.margin.method = el.value; update(); }
 });
@@ -583,15 +584,15 @@ document.addEventListener("click", e => { const b = e.target.closest("button, ci
   else if (d.fin) { const m = FIN.find(x => x.id === d.fin); Object.assign(st, { eps: m.eps, fin: m.id }); update(true); }
   else if (d.env) { st.env = envPts(d.env); update(); }
   else if (d.del) { st.src.splice(+d.del, 1); update(true); }
-  else if (b.id === "addSrc" && st.src.length < 4) { st.src.push({ name: `부품${st.src.length + 1}`, x: 0, z: 0, w: 12, d: 12, Q: 2, lim: 105, th: 1 }); update(true); }
+  else if (b.id === "addSrc" && st.src.length < 4) { st.src.push({ name: `Part${st.src.length + 1}`, x: 0, z: 0, w: 12, d: 12, Q: 2, lim: 105, th: 1 }); update(true); }
   else if (d.opt !== undefined && optRes) { const p = optRes.P[+d.opt]; Object.assign(st, { S: p.v[0], t: p.v[1], tb: p.v[2], L: p.v.slice(3) }); update(true); }
   else if (b.id === "o-run") { if (!act.Ti && !act.Tmax) return; b.disabled = true; $("#o-stop").disabled = false; runOpt().finally(() => { b.disabled = false; $("#o-stop").disabled = true; }); }
   else if (b.id === "o-stop") stopOpt = true;
-  else if (b.id === "save") { saved.push(Object.assign(JSON.parse(JSON.stringify(st)), { label: $("#save-name").value || `설계 ${saved.length + 1}` })); if (saved.length > 8) saved.shift(); update(); }
+  else if (b.id === "save") { saved.push(Object.assign(JSON.parse(JSON.stringify(st)), { label: $("#save-name").value || `Design ${saved.length + 1}` })); if (saved.length > 8) saved.shift(); update(); }
   else if (d.load) { const s = JSON.parse(JSON.stringify(saved[+d.load])); delete s.label; st = Object.assign(DEF(), s); update(true); }
   else if (d.rm) { saved.splice(+d.rm, 1); update(); }
-  else if (d.copy) { const t = d.copy === "json" ? $("#x-json").value : $("#x-py").textContent; navigator.clipboard.writeText(t).then(() => b.textContent = "복사함", () => b.textContent = "복사 안 됨 — 직접 선택"); }
-  else if (b.id === "x-apply") { try { const s = JSON.parse($("#x-in").value); if (!s.src || !s.L) throw 0; st = Object.assign(DEF(), s); $("#x-msg").textContent = "불러왔습니다"; update(true); } catch (er) { $("#x-msg").textContent = "JSON 형식이 맞지 않습니다"; } }
+  else if (d.copy) { const t = d.copy === "json" ? $("#x-json").value : $("#x-py").textContent; navigator.clipboard.writeText(t).then(() => b.textContent = "Copied", () => b.textContent = "Copy failed — select manually"); }
+  else if (b.id === "x-apply") { try { const s = JSON.parse($("#x-in").value); if (!s.src || !s.L) throw 0; st = Object.assign(DEF(), s); $("#x-msg").textContent = "Loaded"; update(true); } catch (er) { $("#x-msg").textContent = "Not a valid JSON format"; } }
   else if (b.id === "reset") { st = DEF(); update(true); }
 });
 let drag = null;
@@ -601,18 +602,22 @@ window.addEventListener("pointermove", e => { if (!drag) return;
   else { const rc = $("#sec").getBoundingClientRect(), y = (secT.oy - (e.clientY - rc.top)) / secT.sc; if (drag.k === "L") st.L[drag.i] = Math.round(clamp(y - st.tb, 3, 38) * 2) / 2; else st.env[drag.i].h = Math.round(clamp(y, st.tb, 52) * 2) / 2; }
   syncInputs(); update(); });
 window.addEventListener("pointerup", () => { if (drag) { drag = null; update(true); } });
-async function addModel(js, from, makeActive) { const m = HS.loadModel(js); m.from = from; const L = MODELS[js.output], i = L.findIndex(x => x.meta.id === js.id); if (i >= 0) L[i] = m; else L.push(m); if (makeActive || !act[js.output]) act[js.output] = m; }
-async function loadFiles(files) { for (const f of files) { try { await addModel(JSON.parse(await f.text()), `불러온 파일 ${f.name}`, true); $("#m-msg").textContent = `${f.name}: 불러와 사용 중`; } catch (er) { $("#m-msg").textContent = `${f.name}: ${er.message || "읽을 수 없음"}`; } } update(true); }
+const NAMES = {"T_i GPR (발열원별, 비 출력)": "T_i GPR (per heat source, ratio output)", "T_i MLP 앙상블 5개 (발열원별, 비 출력)": "T_i MLP ensemble of 5 (per heat source, ratio output)", "T_max GPR (분해 출력, 뜨거운 순)": "T_max GPR (decomposed output, hottest-first)"};
+async function addModel(js, from, makeActive) { js.name = NAMES[js.name] || js.name; const m = HS.loadModel(js); m.from = from; const L = MODELS[js.output], i = L.findIndex(x => x.meta.id === js.id); if (i >= 0) L[i] = m; else L.push(m); if (makeActive || !act[js.output]) act[js.output] = m; }
+async function loadFiles(files) { for (const f of files) { try { await addModel(JSON.parse(await f.text()), `Loaded file ${f.name}`, true); $("#m-msg").textContent = `${f.name}: loaded and in use`; } catch (er) { $("#m-msg").textContent = `${f.name}: ${er.message || "cannot read"}`; } } update(true); }
 async function boot() {
   try { const man = await (await fetch("models/manifest.json")).json();
-    for (const m of man.models) { const js = await (await fetch("models/" + m.file)).json(); await addModel(js, "기본 포함", m.default); }
-    $("#m-msg").textContent = "기본 모델 3개를 불러왔습니다";
-  } catch (er) { $("#m-msg").textContent = "기본 모델을 불러오지 못했습니다. 모델 탭에서 파일을 직접 추가하세요."; }
+    for (const m of man.models) { const js = await (await fetch("models/" + m.file)).json(); await addModel(js, "built-in", m.default); }
+    $("#m-msg").textContent = "Loaded 3 built-in models";
+  } catch (er) { $("#m-msg").textContent = "Could not load the built-in models. Add the files in the Models tab."; }
   renderModels(); update(true);
 }
 const figObserver = new ResizeObserver(() => { drawSection(); drawBottom(); drawPareto(); }); for (const id of ["sec", "bot", "pareto"]) figObserver.observe($("#" + id));
 window.addEventListener("hashchange", showTab); renderCond(); renderShape(); renderMargin(); renderOpt(); showTab(); boot();
 }
+
+/* 언어 전환: 현재 설계와 탭을 넘김 */
+document.querySelectorAll('a.lang').forEach(a => a.addEventListener('click', e => { try { sessionStorage.setItem('hs_state', JSON.stringify(st)); } catch (er) {} a.href = a.getAttribute('href').split('#')[0] + location.hash; }));
 </script>
 </body>
 </html>
